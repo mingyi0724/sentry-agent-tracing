@@ -95,9 +95,26 @@ class LocalSpan:
         print(f"  span {self.op:18s} {self.name:28s} {ms:6.1f}ms {self.data}")
 
 
+class SentrySpan:
+    """Adapt sentry-sdk 3.x start_span(name, attributes) to set_data()."""
+
+    def __init__(self, op, name):
+        self._span = start_span(name=name, attributes={"sentry.op": op})
+
+    def set_data(self, key, value):
+        self._span.set_attribute(key, value)
+
+    def __enter__(self):
+        self._span.__enter__()
+        return self
+
+    def __exit__(self, *exc):
+        return self._span.__exit__(*exc)
+
+
 def span(op, name):
     if HAS_SENTRY and os.environ.get("SENTRY_DSN"):
-        return start_span(op=op, name=name)
+        return SentrySpan(op, name)
     return LocalSpan(op, name)
 
 
